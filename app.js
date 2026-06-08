@@ -1,23 +1,28 @@
-
 let entries = [];
 let filterStar = 0;
 let editIndex = -1;
 let fileHandle = null;
 let currentStar = 3;
 
-function fmt(d) {
-    const p = d.split('-');
-    return p[2] + '.' + p[1] + '.' + p[0];
-}
+const fmt = d => d.split('-').reverse().join('.');
+const starsHtml = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 
-function starsHtml(n) {
-    return '★'.repeat(n) + '☆'.repeat(5 - n);
+const sorters = {
+    'date-desc': (a, b) => b.date.localeCompare(a.date),
+    'date-asc': (a, b) => a.date.localeCompare(b.date),
+    'stars-desc': (a, b) => b.stars - a.stars || b.date.localeCompare(a.date),
+    'stars-asc': (a, b) => a.stars - b.stars || b.date.localeCompare(a.date),
+};
+
+function reindex() {
+    entries.forEach((e, i) => e.idx = i);
 }
 
 function parseFile(text) {
-    return text.trim().split('\n').filter(l => l.trim()).map(l => {
+    return text.trim().split('\n').filter(l => l.trim()).map((l, i) => {
         const parts = l.split(',');
         return {
+            idx: i,
             date: parts[0].trim(),
             stars: parseInt(parts[1]) || 3,
             text: parts.slice(2).join(',').trim().replace(/\\n/g, '\n')
@@ -49,19 +54,14 @@ function setStar(n) {
 
 function render() {
     const sort = document.getElementById('sortSelect').value;
-    let list = (filterStar === 0 ? [...entries] : entries.filter(e => e.stars === filterStar))
-        .map(e => ({ ...e, _idx: entries.indexOf(e) }));
-
-    if (sort === 'date-desc') list.sort((a, b) => b.date.localeCompare(a.date));
-    else if (sort === 'date-asc') list.sort((a, b) => a.date.localeCompare(b.date));
-    else if (sort === 'stars-desc') list.sort((a, b) => b.stars - a.stars || b.date.localeCompare(a.date));
-    else if (sort === 'stars-asc') list.sort((a, b) => a.stars - b.stars || b.date.localeCompare(a.date));
+    const list = (filterStar === 0 ? [...entries] : entries.filter(e => e.stars === filterStar))
+        .sort(sorters[sort]);
 
     const container = document.getElementById('entryList');
     if (!list.length) {
         container.innerHTML = '<div class="empty">' +
             '<i class="ti ti-notebook" style="font-size:36px; display:block; margin-bottom:10px;"></i>' +
-            (entries.length ? 'Keine Einträge für diesen Filter.' : 'Noch keine Einträge.<br>Lade eine vorhandene Datei oder erstelle einen neuen Eintrag.') +
+            (entries.length ? 'No entries match this filter.' : 'No entries yet.<br>Open a file or create a new entry.') +
             '</div>';
     } else {
         container.innerHTML = list.map(e => {
@@ -76,8 +76,8 @@ function render() {
         </div>
         ${e.text ? `<div class="entry-text">${textHtml}</div>` : ''}
         <div class="entry-actions">
-          <button class="icon-btn" onclick="openModal(${e._idx})" title="Bearbeiten"><i class="ti ti-edit" aria-hidden="true"></i></button>
-          <button class="icon-btn" onclick="deleteEntry(${e._idx})" title="Löschen"><i class="ti ti-trash" aria-hidden="true"></i></button>
+          <button class="icon-btn" onclick="openModal(${e.idx})" title="Edit"><i class="ti ti-edit" aria-hidden="true"></i></button>
+          <button class="icon-btn" onclick="deleteEntry(${e.idx})" title="Delete"><i class="ti ti-trash" aria-hidden="true"></i></button>
         </div>
       </div>`;
         }).join('');
@@ -87,24 +87,16 @@ function render() {
     const shown = list.length;
     const avg = total ? (entries.reduce((s, e) => s + e.stars, 0) / total).toFixed(1) : '-';
     document.getElementById('statusBar').textContent =
-        total ? `${shown} von ${total} Einträgen · Durchschnitt ${avg} ★` : '';
+        total ? `${shown} of ${total} entries · Average ${avg} ★` : '';
 }
 
 function openModal(idx = -1) {
     editIndex = idx;
-    const today = new Date().toISOString().slice(0, 10);
-    if (idx >= 0) {
-        const e = entries[idx];
-        document.getElementById('fDate').value = e.date;
-        document.getElementById('fText').value = e.text;
-        document.getElementById('modalTitle').textContent = 'Eintrag bearbeiten';
-        setStar(e.stars);
-    } else {
-        document.getElementById('fDate').value = today;
-        document.getElementById('fText').value = '';
-        document.getElementById('modalTitle').textContent = 'Neuer Eintrag';
-        setStar(3);
-    }
+    const e = idx >= 0 ? entries[idx] : null;
+    document.getElementById('fDate').value = e ? e.date : new Date().toISOString().slice(0, 10);
+    document.getElementById('fText').value = e ? e.text : '';
+    document.getElementById('modalTitle').textContent = e ? 'Edit Entry' : 'New Entry';
+    setStar(e ? e.stars : 3);
     document.getElementById('modal').style.display = 'block';
     setTimeout(() => document.getElementById('fText').focus(), 100);
 }
@@ -116,20 +108,22 @@ function closeModal() {
 function saveEntry() {
     const date = document.getElementById('fDate').value;
     const text = document.getElementById('fText').value.trim();
-    if (!date) { alert('Bitte ein Datum angeben.'); return; }
+    if (!date) { alert('Please enter a date.'); return; }
     const entry = { date, stars: currentStar, text };
     if (editIndex >= 0) {
         entries[editIndex] = entry;
     } else {
         entries.push(entry);
     }
+    reindex();
     closeModal();
     render();
 }
 
 function deleteEntry(idx) {
-    if (confirm('Diesen Eintrag wirklich löschen?')) {
+    if (confirm('Delete this entry?')) {
         entries.splice(idx, 1);
+        reindex();
         render();
     }
 }
@@ -138,14 +132,14 @@ async function openFile() {
     if (window.showOpenFilePicker) {
         try {
             const [handle] = await window.showOpenFilePicker({
-                types: [{ description: 'Journal-Datei', accept: { 'text/plain': ['.txt', '.csv'] } }]
+                types: [{ description: 'Journal file', accept: { 'text/plain': ['.txt', '.csv'] } }]
             });
             fileHandle = handle;
             const file = await handle.getFile();
             entries = parseFile(await file.text());
             render();
         } catch (e) {
-            if (e.name !== 'AbortError') alert('Fehler beim Laden der Datei.');
+            if (e.name !== 'AbortError') alert('Error loading file.');
         }
     } else {
         const input = document.createElement('input');
@@ -166,7 +160,7 @@ async function saveFile() {
             if (!fileHandle) {
                 fileHandle = await window.showSaveFilePicker({
                     suggestedName: 'journal.txt',
-                    types: [{ description: 'Journal-Datei', accept: { 'text/plain': ['.txt'] } }]
+                    types: [{ description: 'Journal file', accept: { 'text/plain': ['.txt'] } }]
                 });
             }
             const writable = await fileHandle.createWritable();
@@ -174,9 +168,12 @@ async function saveFile() {
             await writable.close();
             return;
         } catch (e) {
+            // AbortError: user cancelled -- return silently
+            // Any other error: fall through to download fallback below
             if (e.name === 'AbortError') return;
         }
     }
+    // Fallback: trigger a file download
     const blob = new Blob([csv], { type: 'text/plain' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
