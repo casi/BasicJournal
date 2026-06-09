@@ -5,18 +5,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Basic Journal</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" media="screen" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <link rel="stylesheet" media="screen" href="styles.css">
 </head>
 
 <body>
     <div id="app">
         <div class="toolbar">
-            <h1><i class="ti ti-notebook" aria-hidden="true"
-                    style="font-size:20px; margin-right:6px; vertical-align:-3px;"></i>Journal</h1>
+            <h1><i class="ti ti-notebook" aria-hidden="true"></i>BasicJournal</h1>
             <span class="filter-label">Filter:</span>
             <div class="stars-filter" id="filterStars">
-                <button class="star-btn active" onclick="setFilter(0)">Alle</button>
+                <button class="star-btn active" onclick="setFilter(0)">All</button>
                 <button class="star-btn" onclick="setFilter(1)">★</button>
                 <button class="star-btn" onclick="setFilter(2)">★★</button>
                 <button class="star-btn" onclick="setFilter(3)">★★★</button>
@@ -24,16 +23,16 @@
                 <button class="star-btn" onclick="setFilter(5)">★★★★★</button>
             </div>
             <select class="sort-select" id="sortSelect" onchange="render()">
-                <option value="date-desc">Datum (neu)</option>
-                <option value="date-asc">Datum (alt)</option>
-                <option value="stars-desc">Sterne (hoch)</option>
-                <option value="stars-asc">Sterne (niedrig)</option>
+                <option value="date-desc">Date (new)</option>
+                <option value="date-asc">Date (old)</option>
+                <option value="stars-desc">Stars (high)</option>
+                <option value="stars-asc">Stars (low)</option>
             </select>
-            <button class="btn" onclick="openFile()"><i class="ti ti-upload" aria-hidden="true"></i> Laden</button>
+            <button class="btn" onclick="openFile()"><i class="ti ti-upload" aria-hidden="true"></i> Load</button>
             <button class="btn" onclick="saveFile()"><i class="ti ti-download" aria-hidden="true"></i>
-                Speichern</button>
+                Save</button>
             <button class="btn primary" onclick="openModal()"><i class="ti ti-plus" aria-hidden="true"></i>
-                Eintrag</button>
+                Entry</button>
         </div>
         <div id="statusBar" class="status-bar"></div>
         <div id="entryList" class="entry-list"></div>
@@ -42,13 +41,13 @@
     <div id="modal" style="display:none">
         <div class="modal-bg" onclick="if(event.target===this)closeModal()">
             <div class="modal">
-                <h2 id="modalTitle">Neuer Eintrag</h2>
+                <h2 id="modalTitle">New Entry</h2>
                 <div class="form-row">
-                    <label>Datum</label>
+                    <label>Date</label>
                     <input type="date" id="fDate">
                 </div>
                 <div class="form-row">
-                    <label>Bewertung</label>
+                    <label>Rating</label>
                     <div class="star-input" id="starInput">
                         <span class="s" onclick="setStar(1)">★</span>
                         <span class="s" onclick="setStar(2)">★</span>
@@ -58,12 +57,12 @@
                     </div>
                 </div>
                 <div class="form-row">
-                    <label>Text (optional, #tags möglich)</label>
-                    <textarea id="fText" placeholder="Was war heute besonders?"></textarea>
+                    <label>Text (optional, #tags possible)</label>
+                    <textarea id="fText" placeholder="What was special today?"></textarea>
                 </div>
                 <div class="modal-actions">
-                    <button class="btn" onclick="closeModal()">Abbrechen</button>
-                    <button class="btn primary" onclick="saveEntry()">Speichern</button>
+                    <button class="btn" onclick="closeModal()">Cancel</button>
+                    <button class="btn primary" onclick="saveEntry()">Save</button>
                 </div>
             </div>
         </div>
